@@ -35,7 +35,7 @@ public class BookTrainByRef extends HttpServlet {
 				+ "<tr><td>USER ID:</td><td>" + emailId + "</td>" + "<td>Train NO:</td><td>" + trainNo + "</td></tr>"
 				+ "<tr><td>From Station:</td><td>" + fromStn + "</td>" + "<td>To Station :</td><td>" + toStn + "</tr>"
 				+ "<tr><td>Journey Date:</td><td>" + "<input type='hidden' name='trainnumber' value='" + trainNo + "'>"
-				+ "<input type='date' name='journeydate' value='" + LocalDate.now() + "'></td>"
++ "<input type='date' name='journeydate' value='" + LocalDate.now().toString() + "'></td>"
 				+ "<td>No of Seats:</td><td><input type='number' name='seats' value='" + seat + "'></td></tr>"
 				+ "<tr><td>Select Class</td><td>" + "<select name='class'  required>"
 				+ "<option value='Sleeper(SL)'>Sleeper(SL)</option><option value='Second Sitting(2S)'>Second Sitting(2S)</option><option value='AC First Class(1A)'>AC First Class(1A)</option><option value='AC 2 Tier(2A)'>AC 2 Tier(2A)</option>"

@@ -2,11 +2,8 @@ package com.diksha.servlets;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.text.SimpleDateFormat;
-import java.time.LocalDate;
 
 import javax.servlet.RequestDispatcher;
-import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -24,97 +21,103 @@ import com.diksha.service.impl.BookingServiceImpl;
 import com.diksha.service.impl.TrainServiceImpl;
 import com.diksha.utility.TrainUtil;
 
-@SuppressWarnings("serial")
 @WebServlet("/booktrains")
 public class BookTrains extends HttpServlet {
 
-	private TrainService trainService = new TrainServiceImpl();
-	private BookingService bookingService = new BookingServiceImpl();
+    private TrainService trainService = new TrainServiceImpl();
+    private BookingService bookingService = new BookingServiceImpl();
 
-	public void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException, ServletException {
-		PrintWriter pw = res.getWriter();
-		res.setContentType("text/html");
-		TrainUtil.validateUserAuthorization(req, UserRole.CUSTOMER);
+    @Override
+    public void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws IOException, ServletException {
 
-		RequestDispatcher rd = req.getRequestDispatcher("UserHome.html");
-		rd.include(req, res);
+        res.setContentType("text/html");
+        PrintWriter pw = res.getWriter();
 
-		ServletContext sct = req.getServletContext();
+        TrainUtil.validateUserAuthorization(req, UserRole.CUSTOMER);
 
-		try {
-			int seat = (int) sct.getAttribute("seats");
-			String trainNo = (String) sct.getAttribute("trainnumber");
-			String journeyDate = (String) sct.getAttribute("journeydate");
-			String seatClass = (String) sct.getAttribute("class");
+        // Show User Home Header
+        RequestDispatcher rd = req.getRequestDispatcher("UserHome.html");
+        rd.include(req, res);
 
-			String userMailId = TrainUtil.getCurrentUserEmail(req);
+        try {
+            // ❌ Previously taken from ServletContext (WRONG)
+            // ✔ Now take directly from Payment.jsp POST (CORRECT)
+            String trainNo = req.getParameter("trainnumber");
+            String journeyDate = req.getParameter("journeydate"); // yyyy-MM-dd
+            String seatsStr = req.getParameter("seats");
+            String seatClass = req.getParameter("class");
 
-			SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
-			SimpleDateFormat outputFormat = new SimpleDateFormat("dd-MMM-yyyy");
-			java.util.Date utilDate;
-			String date = LocalDate.now().toString();
-			utilDate = inputFormat.parse(journeyDate);
-			date = outputFormat.format(utilDate);
+            if (trainNo == null || journeyDate == null || seatsStr == null) {
+                pw.println("<div class='tab'><p1 class='menu red'>INVALID BOOKING DATA! Try again.</p1></div>");
+                return;
+            }
 
-			TrainBean train = trainService.getTrainById(trainNo);
+            int seat = Integer.parseInt(seatsStr);
 
-			if (train != null) {
-				int avail = train.getSeats();
-				if (seat > avail) {
-					pw.println("<div class='tab'><p1 class='menu red'>Only " + avail
-							+ " Seats are Available in this Train!</p1></div>");
+            // Current user email
+            String userMailId = TrainUtil.getCurrentUserEmail(req);
 
-				} else if (seat <= avail) {
-					avail = avail - seat;
-					train.setSeats(avail);
-					String responseCode = trainService.updateTrain(train);
-					if (ResponseCode.SUCCESS.toString().equalsIgnoreCase(responseCode)) {
+            // Fetch train
+            TrainBean train = trainService.getTrainById(trainNo);
 
-						HistoryBean bookingDetails = new HistoryBean();
-						Double totalAmount = train.getFare() * seat;
-						bookingDetails.setAmount(totalAmount);
-						bookingDetails.setFrom_stn(train.getFrom_stn());
-						bookingDetails.setTo_stn(train.getTo_stn());
-						bookingDetails.setTr_no(trainNo);
-						bookingDetails.setSeats(seat);
-						bookingDetails.setMailId(userMailId);
-						bookingDetails.setDate(date);
+            if (train == null) {
+                pw.println("<div class='tab'><p1 class='menu red'>INVALID TRAIN NUMBER!</p1></div>");
+                return;
+            }
 
-						HistoryBean transaction = bookingService.createHistory(bookingDetails);
-						pw.println("<div class='tab'><p class='menu green'>" + seat
-								+ " Seats Booked Successfully!<br/><br/> Your Transaction Id is: "
-								+ transaction.getTransId() + "</p>" + "</div>");
-						pw.println("<div class='tab'>" + "<p class='menu'>" + "<table>"
-								+ "<tr><td>PNR No: </td><td colspan='3' style='color:blue;'>" + transaction.getTransId()
-								+ "</td></tr><tr><td>Train Name: </td><td>" + train.getTr_name()
-								+ "</td><td>Train No: </td><td>" + transaction.getTr_no()
-								+ "</td></tr><tr><td>Booked From: </td><td>" + transaction.getFrom_stn()
-								+ "</td><td>To Station: </td><td>" + transaction.getTo_stn() + "</td></tr>"
-								+ "<tr><td>Date Of Journey:</td><td>" + transaction.getDate()
-								+ "</td><td>Time(HH:MM):</td><td>11:23</td></tr><tr><td>Passangers: </td><td>"
-								+ transaction.getSeats() + "</td><td>Class: </td><td>" + seatClass + "</td></tr>"
-								+ "<tr><td>Booking Status: </td><td style='color:green;'>CNF/S10/35</td><td>Amount Paid:</td><td>&#8377; "
-								+ transaction.getAmount() + "</td></tr>" + "</table>" + "</p></div>");
+            int avail = train.getSeats();
 
-					} else {
-						pw.println(
-								"<div class='tab'><p1 class='menu red'>Transaction Declined. Try Again !</p1></div>");
+            if (seat > avail) {
+                pw.println("<div class='tab'><p1 class='menu red'>Only " + avail + " seats available!</p1></div>");
+                return;
+            }
 
-					}
-				}
-			} else {
-				pw.println("<div class='tab'><p1 class='menu'>Invalid Train Number !</p1></div>");
+            // Update train seat count
+            avail -= seat;
+            train.setSeats(avail);
 
-			}
+            String responseCode = trainService.updateTrain(train);
 
-		} catch (Exception e) {
-			throw new TrainException(422, this.getClass().getName() + "_FAILED", e.getMessage());
-		}
+            if (!ResponseCode.SUCCESS.toString().equalsIgnoreCase(responseCode)) {
+                pw.println("<div class='tab'><p1 class='menu red'>Transaction Declined. Try Again!</p1></div>");
+                return;
+            }
 
-		sct.removeAttribute("seat");
-		sct.removeAttribute("trainNo");
-		sct.removeAttribute("journeyDate");
-		sct.removeAttribute("class");
-	}
+            // Booking History
+            HistoryBean hb = new HistoryBean();
+            Double totalAmount = train.getFare() * seat;
 
+            hb.setAmount(totalAmount);
+            hb.setFrom_stn(train.getFrom_stn());
+            hb.setTo_stn(train.getTo_stn());
+            hb.setTr_no(trainNo);
+            hb.setSeats(seat);
+            hb.setMailId(userMailId);
+            hb.setDate(journeyDate); // ALWAYS yyyy-MM-dd → MySQL OK
+
+            HistoryBean transaction = bookingService.createHistory(hb);
+
+            // SUCCESS MESSAGE
+            pw.println("<div class='tab'><p class='menu green'>" + seat
+                    + " Seats Booked Successfully!<br/><br/> Transaction ID: "
+                    + transaction.getTransId() + "</p></div>");
+
+            pw.println("<div class='tab'><p class='menu'><table>"
+                    + "<tr><td>PNR No:</td><td>" + transaction.getTransId() + "</td></tr>"
+                    + "<tr><td>Train Name:</td><td>" + train.getTr_name() + "</td>"
+                    + "<td>Train No:</td><td>" + trainNo + "</td></tr>"
+                    + "<tr><td>From:</td><td>" + hb.getFrom_stn() + "</td>"
+                    + "<td>To:</td><td>" + hb.getTo_stn() + "</td></tr>"
+                    + "<tr><td>Date:</td><td>" + journeyDate + "</td>"
+                    + "<td>Class:</td><td>" + seatClass + "</td></tr>"
+                    + "<tr><td>Passengers:</td><td>" + seat + "</td>"
+                    + "<td>Amount Paid:</td><td>₹ " + totalAmount + "</td></tr>"
+                    + "</table></p></div>");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new TrainException(422, this.getClass().getName() + "_FAILED", e.getMessage());
+        }
+    }
 }
