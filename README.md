@@ -70,15 +70,14 @@ This project is a Train-Ticket-Reservation-System that allows users to view trai
 
 ---
 
-# ========== Dummy Database Initialization (MySQL Version) ==========
+# Dummy Database Initialization (MySQL Version)  
 
-### STEP 1: Create Database
 ```sql
+STEP 1: Create Database
 CREATE DATABASE train_db;
 USE train_db;
+
 STEP 2: Create Tables
-sql
-Copy code
 CREATE TABLE CUSTOMER (
   MAILID VARCHAR(40) PRIMARY KEY,
   PWORD VARCHAR(20) NOT NULL,
@@ -117,31 +116,27 @@ CREATE TABLE HISTORY (
   AMOUNT DOUBLE,
   FOREIGN KEY (MAILID) REFERENCES CUSTOMER(MAILID)
 );
-STEP 3: Insert Default Admin + User (Your Updated Values)
-sql
-Copy code
+
+STEP 3: Insert Default Admin + User (Your Updated Values)  
 INSERT INTO ADMIN VALUES
 ('admin@demo.com','admin','System','Admin','Demo Address 123 colony','9874561230');
 
 INSERT INTO CUSTOMER VALUES
 ('diksha@gmail.com','diksha','Diksha','Pal','Sawarda (Ramvsahat)',9364912806);
+
 STEP 4: Insert Train Data
-sql
-Copy code
 INSERT INTO TRAIN VALUES (10001,'JODHPUR EXP','HOWRAH','JODHPUR',152,490.50);
 INSERT INTO TRAIN VALUES (10002,'YAMUNA EXP','GAYA','DELHI',52,550.50);
 INSERT INTO TRAIN VALUES (10003,'NILANCHAL EXP','GAYA','HOWRAH',92,451);
 INSERT INTO TRAIN VALUES (10004,'JAN SATABDI EXP','RANCHI','PATNA',182,550);
 INSERT INTO TRAIN VALUES (10005,'GANGE EXP','MUMBAI','KERALA',12,945);
 INSERT INTO TRAIN VALUES (10006,'GARIB RATH EXP','PATNA','DELHI',1,1450.75);
+
 STEP 5: Sample History (Optional)
-sql
-Copy code
 INSERT INTO HISTORY VALUES
 ('HTX-001','diksha@gmail.com',10001,'2024-02-02','HOWRAH','JODHPUR',2,981);
+
 Check Tables
-sql
-Copy code
 SELECT * FROM ADMIN;
 SELECT * FROM CUSTOMER;
 SELECT * FROM TRAIN;
@@ -150,8 +145,7 @@ SELECT * FROM HISTORY;
 Step 6: Default Username And Password For Admin Is "admin@demo.com" And "admin"
 
 Step 7: Default Username And Password For User Is "diksha@gmail.com" And "diksha"
-
-
+```
 #### "Suggestions and project Improvement are Invited"
 #### Diksha Pal
-##### Project Developer
+#### Project Developer
